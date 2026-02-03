@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>perrone.123.com</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #04060c;
+    overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+}
+
+/* TEXTO CENTRAL */
+.center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 3;
+}
+
+h1 {
+    font-size: 72px;
+    letter-spacing: 6px;
+    text-shadow: 0 0 30px #38bdf8;
+}
+
+button {
+    margin-top: 30px;
+    padding: 16px 44px;
+    border-radius: 40px;
+    border: 2px solid white;
+    background: transparent;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: white;
+    color: black;
+    transform: scale(1.1);
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+<canvas id="slime"></canvas>
+<canvas id="fx"></canvas>
+
+<div class="center">
+    <h1>joao miguel viadinho
+    </h1>
+    <button onclick="startExperience()">clique aqui</button>
+</div>
+
+<script>
+/* =================== CANVAS SETUP =================== */
+const bg = document.getElementById("bg");
+const slimeCanvas = document.getElementById("slime");
+const fx = document.getElementById("fx");
+
+const bctx = bg.getContext("2d");
+const sctx = slimeCanvas.getContext("2d");
+const fctx = fx.getContext("2d");
+
+function resize() {
+    [bg, slimeCanvas, fx].forEach(c => {
+        c.width = innerWidth;
+        c.height = innerHeight;
+    });
+}
+resize();
+onresize = resize;
+
+/* =================== FUNDO – PARTÍCULAS LENTAS =================== */
+let particles = Array.from({ length: 60 }, () => ({
+    x: Math.random() * bg.width,
+    y: Math.random() * bg.height,
+    r: Math.random() * 1.5 + 0.5,
+    vx: (Math.random() - 0.5) * 0.15,
+    vy: (Math.random() - 0.5) * 0.15
+}));
+
+/* =================== SLIME METABALL =================== */
+let blobs = [];
+let slimeActive = false;
+
+class Blob {
+    constructor() {
+        this.x = Math.random() * slimeCanvas.width;
+        this.y = Math.random() * slimeCanvas.height;
+        this.r = 120;
+        this.vx = (Math.random() - 0.5) * 3;
+        this.vy = (Math.random() - 0.5) * 3;
+    }
+    move() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > slimeCanvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > slimeCanvas.height) this.vy *= -1;
+    }
+}
+
+/* =================== ESTRELAS DO MOUSE =================== */
+let stars = [];
+let interactive = false;
+
+class Star {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.life = 40;
+        this.size = Math.random() * 2 + 1;
+    }
+    draw() {
+        fctx.fillStyle = `rgba(255,255,255,${this.life / 40})`;
+        fctx.beginPath();
+        fctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        fctx.fill();
+        this.life--;
+    }
+}
+
+/* =================== LOOP =================== */
+function animate() {
+    /* FUNDO */
+    bctx.clearRect(0, 0, bg.width, bg.height);
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = bg.width;
+        if (p.x > bg.width) p.x = 0;
+        if (p.y < 0) p.y = bg.height;
+        if (p.y > bg.height) p.y = 0;
+
+        bctx.fillStyle = "rgba(56,189,248,0.4)";
+        bctx.beginPath();
+        bctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bctx.fill();
+    });
+
+    /* SLIME */
+    sctx.clearRect(0, 0, slimeCanvas.width, slimeCanvas.height);
+    if (slimeActive) {
+        sctx.filter = "blur(25px)";
+        sctx.globalCompositeOperation = "lighter";
+        blobs.forEach(b => {
+            b.move();
+            sctx.fillStyle = "rgba(56,189,248,0.9)";
+            sctx.beginPath();
+            sctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            sctx.fill();
+        });
+        sctx.filter = "none";
+        sctx.globalCompositeOperation = "source-over";
+    }
+
+    /* ESTRELAS */
+    fctx.clearRect(0, 0, fx.width, fx.height);
+    stars = stars.filter(s => s.life > 0);
+    stars.forEach(s => s.draw());
+
+    requestAnimationFrame(animate);
+}
+animate();
+
+/* =================== INTERAÇÕES =================== */
+function startExperience() {
+    document.querySelector(".center").style.display = "none";
+    slimeActive = true;
+    blobs = Array.from({ length: 5 }, () => new Blob());
+
+    setTimeout(() => {
+        slimeActive = false;
+        interactive = true;
+    }, 3000);
+}
+
+window.addEventListener("mousemove", e => {
+    if (!interactive) return;
+    stars.push(new Star(e.clientX, e.clientY));
+});
+</script>
+
+</body>
+</html>
